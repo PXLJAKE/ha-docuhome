@@ -38,7 +38,7 @@ const TEXT = {
 const STYLE = `
 :host{display:block;min-height:100vh;background:var(--primary-background-color);color:var(--primary-text-color);
   --card:var(--card-background-color,#fff);--line:var(--divider-color,#e3e6ea);--muted:var(--secondary-text-color,#5f6670);
-  --bg:var(--secondary-background-color,#f6f7f9);--info:rgba(3,169,244,.12);--warning:rgba(255,152,0,.16);--ok:rgba(76,175,80,.14);
+  --soft:var(--secondary-background-color,rgba(127,127,127,.1));--accent:var(--primary-color,#2563eb);
   font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif)}
 .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:56px;padding:0 12px;
   background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff)}
@@ -47,15 +47,18 @@ const STYLE = `
   background:rgba(255,255,255,.18);color:inherit}
 .top button:hover{background:rgba(255,255,255,.28)}.top button[disabled]{opacity:.6;cursor:default}
 .wrap{max-width:1200px;margin:0 auto;padding:16px}
-.meta{color:var(--muted);font-size:14px;margin:0 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.meta span{font-size:13px;color:var(--muted);padding:3px 10px;border-radius:999px;background:var(--card);
+  border:1px solid var(--line)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.tools input{flex:1 1 240px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+.tools input{flex:1 1 240px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);
   color:var(--primary-text-color);font:inherit}
+.tools input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .chips a{padding:6px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);
   color:var(--primary-text-color);text-decoration:none;font-size:14px}
 .chips a:hover{border-color:var(--primary-color)}
-.err{background:var(--warning);padding:10px 14px;border-radius:10px;margin-bottom:12px}
+.err{background:rgba(255,152,0,.16);padding:10px 14px;border-radius:10px;margin-bottom:12px}
 .empty{padding:40px 16px;text-align:center;color:var(--muted)}
 `;
 
@@ -126,9 +129,17 @@ class DocuHomePanel extends HTMLElement {
 
   _filter(query) {
     const q = query.trim().toLowerCase();
-    this.shadowRoot.querySelectorAll(".doc tr, .doc li, .doc p").forEach((el) => {
-      if (el.closest("thead")) return;
+    const root = this.shadowRoot;
+    root.querySelectorAll(".dh-table tbody tr, .dh-list li, .dh-card").forEach((el) => {
       el.classList.toggle("dh-hidden", !!q && !el.textContent.toLowerCase().includes(q));
+    });
+    // Hide whole chapters that have nothing left to show.
+    root.querySelectorAll(".dh-section").forEach((sec) => {
+      const items = sec.querySelectorAll(".dh-table tbody tr, .dh-list li, .dh-card");
+      const visible = sec.querySelectorAll(
+        ".dh-table tbody tr:not(.dh-hidden), .dh-list li:not(.dh-hidden), .dh-card:not(.dh-hidden)"
+      );
+      sec.classList.toggle("dh-hidden", !!q && items.length > 0 && visible.length === 0);
     });
   }
 
@@ -183,16 +194,25 @@ class DocuHomePanel extends HTMLElement {
       return;
     }
 
-    const meta = document.createElement("p");
+    const meta = document.createElement("div");
     meta.className = "meta";
-    const when = new Date(d.generated).toLocaleString(this._hass.locale?.language || undefined);
-    let files = "";
+    const when = new Date(d.generated).toLocaleString(this._hass.locale?.language || undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    const pills = [`${t.generated}: ${when}`, `${t.why}: ${d.reason}`, `${t.took}: ${d.duration_ms} ms`];
     if (d.output_dir) {
-      files = d.files_written
-        ? ` · ${t.files}: ${d.files_written} ${t.saved} ${d.output_dir}`
-        : ` · ${t.files}: ${t.unchanged}`;
+      pills.push(
+        d.files_written
+          ? `${t.files}: ${d.files_written} ${t.saved} ${d.output_dir}`
+          : `${t.files}: ${t.unchanged}`
+      );
     }
-    meta.textContent = `${t.generated}: ${when} · ${t.why}: ${d.reason} · ${t.took}: ${d.duration_ms} ms${files}`;
+    pills.forEach((text) => {
+      const span = document.createElement("span");
+      span.textContent = text;
+      meta.appendChild(span);
+    });
     wrap.appendChild(meta);
     (d.errors || []).forEach((msg) => {
       const e = document.createElement("div");
@@ -229,6 +249,13 @@ class DocuHomePanel extends HTMLElement {
     const doc = document.createElement("div");
     doc.className = "doc";
     doc.innerHTML = d.html;
+    doc.querySelectorAll('a.dh-stat[href^="#"]').forEach((a) => {
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const target = root.getElementById(a.getAttribute("href").slice(1));
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
     wrap.appendChild(doc);
   }
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from .model import BulletList, Callout, Document, Heading, Paragraph, Table
+from .model import BulletList, Callout, Card, Document, Heading, Paragraph, Table
 
 # Long random looking strings: API keys, tokens, passwords in URLs.
 # Hex strings (32+) and mixed case strings with digits (24+). Entity ids and
@@ -73,4 +73,10 @@ def redact_document(doc: Document, options: RedactOptions) -> Document:
                 block.items = [redact_text(i, options) for i in block.items]
             elif isinstance(block, Table):
                 block.rows = [[redact_text(c, options) for c in row] for row in block.rows]
+            elif isinstance(block, Card):
+                block.title = redact_text(block.title, options)
+                block.text = redact_text(block.text, options)
+                block.meta = redact_text(block.meta, options)
+                block.rows = [(label, [redact_text(i, options) for i in items]) for label, items in block.rows]
+                block.notes = [(tone, redact_text(text, options)) for tone, text in block.notes]
     return doc

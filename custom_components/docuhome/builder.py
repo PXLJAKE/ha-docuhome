@@ -27,7 +27,7 @@ from .const import (
     SECTION_SCRIPTS,
 )
 from .describe import Describer
-from .model import BulletList, Callout, Document, Heading, Paragraph, Section, Table
+from .model import BulletList, Callout, Card, Document, Heading, Paragraph, Section, Stat, Stats, Table
 
 MAX_USED_IN = 5
 MAX_NAMES = 6
@@ -100,6 +100,9 @@ T: dict[str, dict[str, str]] = {
         "mode": "Modus",
         "last_triggered": "Zuletzt ausgelöst",
         "never": "noch nie",
+        "badge_on": "aktiv",
+        "badge_off": "ausgeschaltet",
+        "badge_broken": "fehlerhaft",
         "is_off": "Diese Automation ist ausgeschaltet und läuft gerade nicht.",
         "is_unavailable": "Diese Automation ist fehlerhaft und kann nicht laufen.",
         "no_config": "Der Inhalt ist nicht lesbar (meist YAML ohne „id“). Darum steht hier nur der Name.",
@@ -228,6 +231,9 @@ T: dict[str, dict[str, str]] = {
         "mode": "Mode",
         "last_triggered": "Last triggered",
         "never": "never",
+        "badge_on": "active",
+        "badge_off": "turned off",
+        "badge_broken": "broken",
         "is_off": "This automation is turned off and does not run right now.",
         "is_unavailable": "This automation is broken and cannot run.",
         "no_config": "The content cannot be read (usually YAML without an “id”), so only the name is shown.",
@@ -449,28 +455,32 @@ class _Builder:
         sec.blocks.append(Paragraph(t["generated"].format(date=self.opts.generated, version=self.snap.version)))
         extra = "".join(f", {label}" for label in self.opts.redacted_labels)
         sec.blocks.append(Callout("info", t["redacted"].format(extra=extra)))
-        rows = [
-            [t[key], str(counts[key])]
-            for key in (
-                "floors",
-                "areas",
-                "devices",
-                "entities",
-                "integrations",
-                "automations",
-                "scripts",
-                "scenes",
-                "helpers",
-                "dashboards",
-                "problems",
-            )
-        ]
-        sec.blocks.append(Table([t["what"], t["count"]], rows))
+        links = {
+            "floors": SECTION_AREAS,
+            "areas": SECTION_AREAS,
+            "devices": SECTION_DEVICES,
+            "entities": SECTION_DEVICES,
+            "integrations": SECTION_INTEGRATIONS,
+            "automations": SECTION_AUTOMATIONS,
+            "scripts": SECTION_SCRIPTS,
+            "scenes": SECTION_SCENES,
+            "helpers": SECTION_HELPERS,
+            "dashboards": SECTION_DASHBOARDS,
+            "problems": SECTION_PROBLEMS,
+        }
+        wanted = set(self.opts.sections)
+        stats = []
+        for key, target in links.items():
+            tone = "plain"
+            if key == "problems":
+                tone = "warning" if counts[key] else "ok"
+            stats.append(Stat(t[key], str(counts[key]), target if target in wanted else None, tone))
+        sec.blocks.append(Stats(stats, (t["what"], t["count"])))
         return sec
 
     def areas(self) -> Section:
         t = self.t
-        sec = Section(SECTION_AREAS, t[SECTION_AREAS])
+        sec = Section(SECTION_AREAS, t[SECTION_AREAS], count=len(self.snap.areas))
         dev_per_area: dict[str | None, int] = defaultdict(int)
         for dev in self.snap.devices:
             if not dev.is_service:
@@ -493,7 +503,7 @@ class _Builder:
 
     def devices(self) -> Section:
         t = self.t
-        sec = Section(SECTION_DEVICES, t[SECTION_DEVICES])
+        sec = Section(SECTION_DEVICES, t[SECTION_DEVICES], count=sum(1 for d in self.snap.devices if not d.is_service))
         by_area: dict[str | None, list[DeviceInfo]] = defaultdict(list)
         services: list[DeviceInfo] = []
         for dev in self.snap.devices:
@@ -540,10 +550,20 @@ class _Builder:
 
     def integrations(self) -> Section:
         t = self.t
-        sec = Section(SECTION_INTEGRATIONS, t[SECTION_INTEGRATIONS])
+        sec = Section(SECTION_INTEGRATIONS, t[SECTION_INTEGRATIONS], count=len(self.snap.integrations))
         rows = []
+        tones: dict[str, str] = {}
         for integ in self.snap.integrations:
             state = "state_disabled" if integ.disabled else f"state_{integ.state}"
+            if integ.disabled or integ.state == "not_loaded":
+                tone = "muted"
+            elif integ.state == "loaded":
+                tone = "ok"
+            elif integ.state in _BROKEN_ENTRY_STATES:
+                tone = "error"
+            else:
+                tone = "warning"
+            tones[t.get(state, integ.state)] = tone
             rows.append(
                 [
                     integ.name,
@@ -554,39 +574,41 @@ class _Builder:
                 ]
             )
         sec.blocks.append(
-            Table([t["integration"], t["entry"], t["status"], t["devices"], t["entities"]], rows)
+            Table([t["integration"], t["entry"], t["status"], t["devices"], t["entities"]], rows, {2: tones})
             if rows
             else Paragraph(t["no_items"])
         )
         return sec
 
-    def _runnable_blocks(self, item: RunnableInfo, is_script: bool) -> list:
+    def _runnable_card(self, item: RunnableInfo, is_script: bool) -> Card:
         t = self.t
         d = self.describer
-        blocks: list = [Heading(item.name, level=2)]
-        if item.description:
-            blocks.append(Paragraph(item.description))
-        if item.state == "off" and not is_script:
-            blocks.append(Callout("warning", t["is_off"]))
-        elif item.state == "unavailable":
-            blocks.append(Callout("warning", t["is_unavailable"]))
+        card = Card(item.name, text=item.description)
+        if item.state == "unavailable":
+            card.tone = "warning"
+            card.badges.append((t["badge_broken"], "error"))
+            card.notes.append(("warning", t["is_unavailable"]))
+        elif not is_script:
+            if item.state == "off":
+                card.tone = "muted"
+                card.badges.append((t["badge_off"], "muted"))
+                card.notes.append(("warning", t["is_off"]))
+            else:
+                card.badges.append((t["badge_on"], "ok"))
         if item.config is None:
-            blocks.append(Paragraph(t["no_config"]))
+            card.notes.append(("info", t["no_config"]))
         else:
             if bp := d.blueprint_of(item.config):
-                blocks.append(Paragraph(bp))
-            lines: list[str] = []
+                card.notes.append(("info", bp))
             if not is_script:
                 if triggers := d.triggers_of(item.config):
-                    lines.append(f"**{t['when']}:** " + "; ".join(triggers))
+                    card.rows.append((t["when"], triggers))
                 if conditions := d.conditions_of(item.config):
-                    lines.append(f"**{t['only_if']}:** " + "; ".join(conditions))
+                    card.rows.append((t["only_if"], conditions))
                 if actions := d.actions_of(item.config):
-                    lines.append(f"**{t['then']}:** " + "; ".join(actions))
+                    card.rows.append((t["then"], actions))
             elif steps := d.actions_of(item.config, "sequence"):
-                lines.append(f"**{t['steps']}:** " + "; ".join(steps))
-            if lines:
-                blocks.append(BulletList(lines))
+                card.rows.append((t["steps"], steps))
         meta: list[str] = []
         affected = [self.entity_name(e).strip("*`") for e in item.entities]
         affected += [self.device_name(dv).strip("*") for dv in item.devices]
@@ -596,20 +618,20 @@ class _Builder:
         meta.append(f"{t['mode']}: {item.mode}")
         if not is_script:
             meta.append(f"{t['last_triggered']}: {item.last_triggered or t['never']}")
-        blocks.append(Paragraph(" · ".join(meta)))
-        return blocks
+        card.meta = " · ".join(meta)
+        return card
 
     def runnables(self, key: str, items: list[RunnableInfo], is_script: bool) -> Section:
-        sec = Section(key, self.t[key])
+        sec = Section(key, self.t[key], count=len(items))
         if not items:
             sec.blocks.append(Paragraph(self.t["no_items"]))
         for item in items:
-            sec.blocks.extend(self._runnable_blocks(item, is_script))
+            sec.blocks.append(self._runnable_card(item, is_script))
         return sec
 
     def scenes(self) -> Section:
         t = self.t
-        sec = Section(SECTION_SCENES, t[SECTION_SCENES])
+        sec = Section(SECTION_SCENES, t[SECTION_SCENES], count=len(self.snap.scenes))
         rows = [
             [s.name, str(len(s.entities)), _limit([self.entity_name(e).strip("*`") for e in s.entities], t) or "–"]
             for s in self.snap.scenes
@@ -619,7 +641,7 @@ class _Builder:
 
     def helpers(self) -> Section:
         t = self.t
-        sec = Section(SECTION_HELPERS, t[SECTION_HELPERS])
+        sec = Section(SECTION_HELPERS, t[SECTION_HELPERS], count=len(self.snap.helpers))
         rows = [
             [h.name, t.get(h.domain, h.domain), h.state or "–", self._used_in([h.entity_id])] for h in self.snap.helpers
         ]
@@ -630,7 +652,7 @@ class _Builder:
 
     def dashboards(self) -> Section:
         t = self.t
-        sec = Section(SECTION_DASHBOARDS, t[SECTION_DASHBOARDS])
+        sec = Section(SECTION_DASHBOARDS, t[SECTION_DASHBOARDS], count=len(self.snap.dashboards))
         rows = [
             [d.title, f"/{d.url_path}" if d.url_path else "/lovelace", str(len(d.entities)), str(len(d.missing))]
             for d in self.snap.dashboards
@@ -749,14 +771,17 @@ class _Builder:
         sec = Section(SECTION_PROBLEMS, t[SECTION_PROBLEMS])
         warnings = [p for p in self.problems if p.severity == "warning"]
         hints = [p for p in self.problems if p.severity == "hint"]
+        sec.count = len(warnings)
         if not warnings:
             sec.blocks.append(Callout("ok", t["problems_none"]))
         else:
             sec.blocks.append(Paragraph(t["problems_intro"]))
-            sec.blocks.append(Table([t["what"], t["why"], t["todo"]], [[p.title, p.why, p.todo] for p in warnings]))
+            for p in warnings:
+                sec.blocks.append(Card(p.title, tone="warning", rows=[(t["why"], [p.why]), (t["todo"], [p.todo])]))
         if hints:
             sec.blocks.append(Heading(t["hints"]))
-            sec.blocks.append(Table([t["what"], t["why"]], [[p.title, p.why] for p in hints]))
+            for p in hints:
+                sec.blocks.append(Card(p.title, tone="info", rows=[(t["why"], [p.why])]))
         return sec
 
     def changes_section(self, changes: list[str]) -> Section:
