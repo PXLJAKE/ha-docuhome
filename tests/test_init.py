@@ -11,7 +11,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.docuhome.const import DOMAIN
 
@@ -101,6 +101,11 @@ async def home(hass: HomeAssistant, tmp_path: Path) -> HomeAssistant:
                             {"type": "tile", "entity": "light.flur"},
                             {"type": "entities", "entities": ["input_boolean.urlaub", "sensor.weg_damit"]},
                             {"type": "picture", "image": "/local/image.png"},
+                            {
+                                "type": "button",
+                                "tap_action": {"action": "perform-action", "perform_action": "light.toggle"},
+                                "hold_action": {"action": "call-service", "service": "input_boolean.toggle"},
+                            },
                         ]
                     }
                 ],
@@ -134,6 +139,10 @@ async def test_generate_document(home: HomeAssistant, hass_ws_client) -> None:
     assert (out / "mkdocs.yml").exists()
     assert (out / "markdown" / "index.md").exists()
     assert (out / "markdown" / "automations.md").exists()
+
+    # Actions on a dashboard button are not mistaken for deleted entities.
+    assert "sensor.weg_damit" in md
+    assert "light.toggle" not in md and "input_boolean.toggle" not in md
 
     # Content in plain words.
     assert "Dokumentation: Testhaus" in page
@@ -226,3 +235,30 @@ async def test_html_design_blocks(home: HomeAssistant) -> None:
     assert "<dt>Wann</dt><dd><strong>Flur Bewegung</strong> wechselt zu „on“</dd>" in page
     assert '<article class="dh-card dh-c-warning">' in page
     assert 'data-l="Benutzt in"' in page
+
+
+async def test_panel_request_builds_first_document(home: HomeAssistant, hass_ws_client, freezer) -> None:
+    """Opening the panel before the first run starts that run right away."""
+    hass = home
+    entry = await _setup(hass)
+    manager = entry.runtime_data
+    assert manager.result is None
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "docuhome/document"})
+    msg = await client.receive_json()
+    assert msg["success"] and msg["result"]["ready"] is False
+
+    freezer.tick(1)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert manager.result is not None
+
+
+async def test_reload_after_start_is_clean(home: HomeAssistant, caplog) -> None:
+    """Reloading must not log errors about listeners that are already gone."""
+    hass = home
+    entry = await _setup(hass)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "Unable to remove unknown job listener" not in caplog.text

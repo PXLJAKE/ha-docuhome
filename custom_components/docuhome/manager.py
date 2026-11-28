@@ -80,6 +80,7 @@ WATCHED_EVENTS = (
 REASONS = {
     "de": {
         "manual": "Von Hand gestartet",
+        "first": "Erste Doku nach dem Einrichten",
         "startup": "Nach dem Start von Home Assistant",
         "schedule": "Nach Zeitplan",
         "change": "Weil sich im Setup etwas geändert hat (Gerät, Bereich, Automation oder Dashboard)",
@@ -87,6 +88,7 @@ REASONS = {
     },
     "en": {
         "manual": "Started by hand",
+        "first": "First documentation after setup",
         "startup": "After Home Assistant started",
         "schedule": "On schedule",
         "change": "Because the setup changed (device, area, automation or dashboard)",
@@ -149,6 +151,7 @@ class DocuHomeManager:
         self._lock = asyncio.Lock()
         self._unsubs: list[CALLBACK_TYPE] = []
         self._pending: CALLBACK_TYPE | None = None
+        self._unsub_started: CALLBACK_TYPE | None = None
 
     @property
     def options(self) -> dict[str, Any]:
@@ -172,13 +175,10 @@ class DocuHomeManager:
             self._unsubs.append(async_track_time_change(self.hass, self._on_time, hour=hour, minute=minute, second=0))
 
         if self.hass.state is CoreState.running:
-            self._schedule_run("startup", 5)
+            # Running already means: just added or settings changed.
+            self._schedule_run("options" if stored else "first", 5)
         else:
-            self._unsubs.append(
-                self.hass.bus.async_listen_once(
-                    EVENT_HOMEASSISTANT_STARTED, lambda _: self._schedule_run("startup", STARTUP_DELAY)
-                )
-            )
+            self._unsub_started = self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, self._on_started)
 
         if opts[CONF_AUTO_UPDATE]:
             for event in WATCHED_EVENTS:
@@ -190,9 +190,24 @@ class DocuHomeManager:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        if self._unsub_started:
+            self._unsub_started()
+            self._unsub_started = None
         if self._pending:
             self._pending()
             self._pending = None
+
+    @callback
+    def _on_started(self, _event: Event) -> None:
+        # The one-time listener removed itself, so there is nothing to unsubscribe.
+        self._unsub_started = None
+        self._schedule_run("startup", STARTUP_DELAY)
+
+    @callback
+    def async_request_first_run(self) -> None:
+        """Somebody is waiting for the first document (panel is open): build it now."""
+        if self.result is None and not self._lock.locked():
+            self._schedule_run("startup", 0)
 
     @callback
     def _on_time(self, now: datetime) -> None:

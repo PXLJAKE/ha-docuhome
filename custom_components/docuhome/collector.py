@@ -191,40 +191,49 @@ def _safe_set(entity: Any, attr: str) -> set[str]:
     return set(value or ())
 
 
-def _walk_strings(value: Any) -> list[str]:
-    out: list[str] = []
-    stack = [value]
+# Keys whose value names an action like "light.turn_on", never an entity.
+_ACTION_KEYS = frozenset({"service", "action", "perform_action"})
+
+
+def _walk_strings(value: Any) -> list[tuple[str, bool]]:
+    """All strings in a nested config, with a flag "this names an action"."""
+    out: list[tuple[str, bool]] = []
+    stack: list[tuple[Any, bool]] = [(value, False)]
     while stack:
-        item = stack.pop()
+        item, is_action = stack.pop()
         if isinstance(item, str):
-            out.append(item)
+            out.append((item, is_action))
         elif isinstance(item, dict):
-            stack.extend(item.values())
+            stack.extend((v, k in _ACTION_KEYS) for k, v in item.items())
         elif isinstance(item, (list, tuple)):
-            stack.extend(item)
+            stack.extend((v, False) for v in item)
     return out
 
 
 _FULL_ID_RE = re.compile(r"^[a-z_][a-z0-9_]*\.[a-z0-9_]+$")
 
 
-def find_entity_ids(value: Any, known: set[str]) -> tuple[set[str], set[str]]:
+def find_entity_ids(
+    value: Any, known: set[str], actions: frozenset[str] | set[str] = frozenset()
+) -> tuple[set[str], set[str]]:
     """Find entity ids anywhere in a nested config.
 
     Returns (used, missing). "used" are existing entities found anywhere,
     also inside templates. "missing" are values that are exactly an entity id
     of a known domain but do not exist, e.g. a card for a deleted sensor.
     Only exact values count as missing, so file names like "image.png" in a
-    picture card never cause a false alarm.
+    picture card never cause a false alarm. Actions such as "light.turn_on"
+    look like entity ids too, so they are left out: by their key and by the
+    list of actions Home Assistant knows ("actions").
     """
     domains = {eid.split(".", 1)[0] for eid in known}
     used: set[str] = set()
     missing: set[str] = set()
-    for text in _walk_strings(value):
+    for text, is_action in _walk_strings(value):
         if _FULL_ID_RE.match(text):
             if text in known:
                 used.add(text)
-            elif text.split(".", 1)[0] in domains:
+            elif not is_action and text not in actions and text.split(".", 1)[0] in domains:
                 missing.add(text)
             continue
         for match in _ENTITY_ID_RE.finditer(text):
@@ -238,6 +247,9 @@ async def _dashboards(hass: HomeAssistant, known: set[str]) -> list[DashboardInf
     dashboards = getattr(lovelace, "dashboards", None)
     if not dashboards:
         return []
+    actions = {
+        f"{domain}.{name}" for domain, names in hass.services.async_services_internal().items() for name in names
+    }
     result: list[DashboardInfo] = []
     for url_path, dash in list(dashboards.items()):
         if url_path in ("map",):
@@ -250,7 +262,7 @@ async def _dashboards(hass: HomeAssistant, known: set[str]) -> list[DashboardInf
             continue
         meta = getattr(dash, "config", None) or {}
         title = str(meta.get("title") or config.get("title") or url_path or "Overview")
-        used, missing = find_entity_ids(config.get("views", config), known)
+        used, missing = find_entity_ids(config.get("views", config), known, actions)
         result.append(
             DashboardInfo(
                 url_path=url_path,

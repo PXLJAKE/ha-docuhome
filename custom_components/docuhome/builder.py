@@ -105,7 +105,7 @@ T: dict[str, dict[str, str]] = {
         "badge_broken": "fehlerhaft",
         "is_off": "Diese Automation ist ausgeschaltet und läuft gerade nicht.",
         "is_unavailable": "Diese Automation ist fehlerhaft und kann nicht laufen.",
-        "no_config": "Der Inhalt ist nicht lesbar (meist YAML ohne „id“). Darum steht hier nur der Name.",
+        "no_config": "Home Assistant gibt den Inhalt hier nicht heraus. Darum steht hier nur der Name.",
         "no_items": "Keine vorhanden.",
         "scene": "Szene",
         "helper": "Helfer",
@@ -236,7 +236,7 @@ T: dict[str, dict[str, str]] = {
         "badge_broken": "broken",
         "is_off": "This automation is turned off and does not run right now.",
         "is_unavailable": "This automation is broken and cannot run.",
-        "no_config": "The content cannot be read (usually YAML without an “id”), so only the name is shown.",
+        "no_config": "Home Assistant does not provide the content here, so only the name is shown.",
         "no_items": "None.",
         "scene": "Scene",
         "helper": "Helper",
@@ -741,7 +741,7 @@ class _Builder:
                             t["p_broken_todo"],
                         )
                     )
-                missing = sorted(e for e in item.entities if e not in known)
+                missing = sorted(e for e in item.entities if e not in known and "." in e)
                 if missing:
                     self._missing(t[kind], item.name, missing)
         for scene in self.snap.scenes:
