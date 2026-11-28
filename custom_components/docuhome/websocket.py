@@ -54,6 +54,8 @@ def ws_document(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     if (manager := _manager(hass)) is None:
         connection.send_error(msg["id"], "not_loaded", "DocuHome is not set up")
         return
+    # Do not let the user stare at "being built" for minutes after a restart.
+    manager.async_request_first_run()
     connection.send_result(msg["id"], _payload(manager))
 
 

@@ -101,9 +101,6 @@ actions:
 
 ## Häufige Fragen
 
-**Warum steht bei einer Automation nur der Name?**
-Automationen in YAML ohne `id:` gibt Home Assistant nicht heraus. Wenn du eine `id` ergänzt, erscheint auch der Inhalt.
-
 **Warum fehlt „Benutzt in“ bei manchen Geräten?**
 DocuHome wertet Automationen, Skripte, Szenen und Dashboards im UI-Modus aus. Vorlagen in Template-Sensoren werden nicht ausgewertet.
 
