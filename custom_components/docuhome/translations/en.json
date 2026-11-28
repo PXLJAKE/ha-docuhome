@@ -1,0 +1,133 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DocuHome",
+        "description": "DocuHome automatically writes readable documentation of your Home Assistant: rooms, devices, automations in plain words, where things are used and what is wrong. The defaults fit most setups, you can change everything later.",
+        "data": {
+          "language": "Language of the documentation",
+          "schedule": "How often to rebuild",
+          "time": "Time",
+          "auto_update": "Update automatically after changes",
+          "sections": "Chapters",
+          "redact_ip": "Hide IP addresses",
+          "redact_mac": "Hide MAC addresses",
+          "redact_email": "Hide email addresses",
+          "hide_diagnostic": "Do not count diagnostic and config entities",
+          "write_files": "Save files (Markdown, HTML, MkDocs)"
+        },
+        "data_description": {
+          "language": "Headings and explanations are written in this language.",
+          "schedule": "Weekly is usually enough. Files that did not change are not rewritten, which protects SD cards.",
+          "time": "Best at night when little happens. Weekly means Mondays, monthly the 1st.",
+          "auto_update": "When you change a device, area, automation or dashboard, the documentation is rebuilt 15 minutes later, so many changes end up in one run.",
+          "sections": "The overview is always included.",
+          "redact_ip": "Useful if you want to share the documentation. Passwords and keys are always hidden.",
+          "redact_mac": "MAC addresses uniquely identify your devices.",
+          "redact_email": "For example from integration titles.",
+          "hide_diagnostic": "Signal strength, firmware and similar would otherwise bloat the list.",
+          "write_files": "Saves everything in the “docuhome” folder of your config (not public). Off: only shown in the sidebar."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DocuHome is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DocuHome settings",
+        "data": {
+          "language": "Language of the documentation",
+          "schedule": "How often to rebuild",
+          "time": "Time",
+          "auto_update": "Update automatically after changes",
+          "sections": "Chapters",
+          "redact_ip": "Hide IP addresses",
+          "redact_mac": "Hide MAC addresses",
+          "redact_email": "Hide email addresses",
+          "hide_diagnostic": "Do not count diagnostic and config entities",
+          "write_files": "Save files (Markdown, HTML, MkDocs)"
+        },
+        "data_description": {
+          "language": "Headings and explanations are written in this language.",
+          "schedule": "Weekly is usually enough. Files that did not change are not rewritten, which protects SD cards.",
+          "time": "Best at night when little happens. Weekly means Mondays, monthly the 1st.",
+          "auto_update": "When you change a device, area, automation or dashboard, the documentation is rebuilt 15 minutes later, so many changes end up in one run.",
+          "sections": "The overview is always included.",
+          "redact_ip": "Useful if you want to share the documentation. Passwords and keys are always hidden.",
+          "redact_mac": "MAC addresses uniquely identify your devices.",
+          "redact_email": "For example from integration titles.",
+          "hide_diagnostic": "Signal strength, firmware and similar would otherwise bloat the list.",
+          "write_files": "Saves everything in the “docuhome” folder of your config (not public). Off: only shown in the sidebar."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "de": "Deutsch",
+        "en": "English"
+      }
+    },
+    "schedule": {
+      "options": {
+        "off": "Never (manual only)",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly"
+      }
+    },
+    "sections": {
+      "options": {
+        "areas": "Floors and areas",
+        "devices": "Devices",
+        "integrations": "Integrations",
+        "automations": "Automations (in plain words)",
+        "scripts": "Scripts",
+        "scenes": "Scenes",
+        "helpers": "Helpers",
+        "dashboards": "Dashboards",
+        "network": "Network addresses",
+        "problems": "Issues with explanation",
+        "changes": "Changes since the last run"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "generate": {
+        "name": "Build documentation now"
+      }
+    },
+    "sensor": {
+      "last_generated": {
+        "name": "Last built",
+        "state_attributes": {
+          "reason": {
+            "name": "Why"
+          }
+        }
+      },
+      "problems": {
+        "name": "Issues"
+      },
+      "changes": {
+        "name": "Changes"
+      }
+    }
+  },
+  "services": {
+    "generate": {
+      "name": "Build documentation",
+      "description": "Builds the documentation right now."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "DocuHome is not set up."
+    }
+  }
+}

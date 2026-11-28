@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "button": {
+      "generate": { "default": "mdi:book-refresh" }
+    },
+    "sensor": {
+      "last_generated": { "default": "mdi:book-clock" },
+      "problems": { "default": "mdi:alert-circle-check-outline" },
+      "changes": { "default": "mdi:compare-horizontal" }
+    }
+  },
+  "services": {
+    "generate": { "service": "mdi:book-refresh" }
+  }
+}

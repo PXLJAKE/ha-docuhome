@@ -1,0 +1,133 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DocuHome",
+        "description": "DocuHome schreibt automatisch eine verständliche Dokumentation deines Home Assistant: Räume, Geräte, Automationen in Klartext, wo etwas benutzt wird und was nicht stimmt. Die Standardwerte passen für die meisten, du kannst alles später ändern.",
+        "data": {
+          "language": "Sprache der Doku",
+          "schedule": "Wie oft neu erstellen",
+          "time": "Uhrzeit",
+          "auto_update": "Bei Änderungen automatisch aktualisieren",
+          "sections": "Kapitel",
+          "redact_ip": "IP-Adressen ausblenden",
+          "redact_mac": "MAC-Adressen ausblenden",
+          "redact_email": "E-Mail-Adressen ausblenden",
+          "hide_diagnostic": "Diagnose- und Einstellungs-Entitäten nicht mitzählen",
+          "write_files": "Dateien speichern (Markdown, HTML, MkDocs)"
+        },
+        "data_description": {
+          "language": "In dieser Sprache werden Überschriften und Erklärungen geschrieben.",
+          "schedule": "Wöchentlich reicht meistens. Unveränderte Dateien werden nicht neu geschrieben, das schont die SD-Karte.",
+          "time": "Am besten nachts, wenn wenig los ist. Wöchentlich heißt montags, monatlich am 1.",
+          "auto_update": "Wenn du ein Gerät, einen Bereich, eine Automation oder ein Dashboard änderst, wird die Doku 15 Minuten später neu erstellt. So landen viele Änderungen in einem Lauf.",
+          "sections": "Der Überblick ist immer dabei.",
+          "redact_ip": "Sinnvoll, wenn du die Doku teilen willst. Passwörter und Schlüssel werden immer ausgeblendet.",
+          "redact_mac": "MAC-Adressen identifizieren deine Geräte eindeutig.",
+          "redact_email": "Zum Beispiel aus Integrations-Titeln.",
+          "hide_diagnostic": "Signalstärke, Firmware-Stand und Ähnliches blähen die Liste sonst auf.",
+          "write_files": "Speichert alles im Ordner „docuhome“ deiner Konfiguration (nicht öffentlich). Aus: nur Anzeige in der Seitenleiste."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DocuHome ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DocuHome Einstellungen",
+        "data": {
+          "language": "Sprache der Doku",
+          "schedule": "Wie oft neu erstellen",
+          "time": "Uhrzeit",
+          "auto_update": "Bei Änderungen automatisch aktualisieren",
+          "sections": "Kapitel",
+          "redact_ip": "IP-Adressen ausblenden",
+          "redact_mac": "MAC-Adressen ausblenden",
+          "redact_email": "E-Mail-Adressen ausblenden",
+          "hide_diagnostic": "Diagnose- und Einstellungs-Entitäten nicht mitzählen",
+          "write_files": "Dateien speichern (Markdown, HTML, MkDocs)"
+        },
+        "data_description": {
+          "language": "In dieser Sprache werden Überschriften und Erklärungen geschrieben.",
+          "schedule": "Wöchentlich reicht meistens. Unveränderte Dateien werden nicht neu geschrieben, das schont die SD-Karte.",
+          "time": "Am besten nachts, wenn wenig los ist. Wöchentlich heißt montags, monatlich am 1.",
+          "auto_update": "Wenn du ein Gerät, einen Bereich, eine Automation oder ein Dashboard änderst, wird die Doku 15 Minuten später neu erstellt. So landen viele Änderungen in einem Lauf.",
+          "sections": "Der Überblick ist immer dabei.",
+          "redact_ip": "Sinnvoll, wenn du die Doku teilen willst. Passwörter und Schlüssel werden immer ausgeblendet.",
+          "redact_mac": "MAC-Adressen identifizieren deine Geräte eindeutig.",
+          "redact_email": "Zum Beispiel aus Integrations-Titeln.",
+          "hide_diagnostic": "Signalstärke, Firmware-Stand und Ähnliches blähen die Liste sonst auf.",
+          "write_files": "Speichert alles im Ordner „docuhome“ deiner Konfiguration (nicht öffentlich). Aus: nur Anzeige in der Seitenleiste."
+        }
+      }
+    }
+  },
+  "selector": {
+    "language": {
+      "options": {
+        "de": "Deutsch",
+        "en": "English"
+      }
+    },
+    "schedule": {
+      "options": {
+        "off": "Nie (nur von Hand)",
+        "daily": "Täglich",
+        "weekly": "Wöchentlich",
+        "monthly": "Monatlich"
+      }
+    },
+    "sections": {
+      "options": {
+        "areas": "Etagen und Bereiche",
+        "devices": "Geräte",
+        "integrations": "Integrationen",
+        "automations": "Automationen (in Klartext)",
+        "scripts": "Skripte",
+        "scenes": "Szenen",
+        "helpers": "Helfer",
+        "dashboards": "Dashboards",
+        "network": "Netzwerk-Adressen",
+        "problems": "Auffälligkeiten mit Erklärung",
+        "changes": "Änderungen seit dem letzten Lauf"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "generate": {
+        "name": "Doku jetzt erstellen"
+      }
+    },
+    "sensor": {
+      "last_generated": {
+        "name": "Zuletzt erstellt",
+        "state_attributes": {
+          "reason": {
+            "name": "Warum"
+          }
+        }
+      },
+      "problems": {
+        "name": "Auffälligkeiten"
+      },
+      "changes": {
+        "name": "Änderungen"
+      }
+    }
+  },
+  "services": {
+    "generate": {
+      "name": "Doku erstellen",
+      "description": "Erstellt die Dokumentation sofort neu."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "DocuHome ist nicht eingerichtet."
+    }
+  }
+}
