@@ -29,9 +29,10 @@ def test_numeric_and_time() -> None:
 def test_conditions() -> None:
     d = _d()
     assert d.condition({"condition": "state", "entity_id": "light.hall", "state": "off"}) == "Flurlicht ist „off“"
+    assert d.condition({"condition": "time", "after": "22:00", "weekday": ["mon", "tue"]}) == "nach 22:00 nur an Mo, Di"
     assert (
-        d.condition({"condition": "time", "after": "22:00", "weekday": ["mon", "tue"]})
-        == "Uhrzeit nach 22:00 an Mo, Di"
+        d.condition({"condition": "numeric_state", "entity_id": "sensor.temp", "below": 5})
+        == "Temperatur liegt unter 5"
     )
     assert "nicht" in d.condition({"condition": "not", "conditions": [{"condition": "template"}]})
 

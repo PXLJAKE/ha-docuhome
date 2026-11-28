@@ -35,10 +35,49 @@ class BulletList:
 
 @dataclass(slots=True)
 class Table:
-    """A table with a header row."""
+    """A table with a header row.
+
+    badges maps a column index to {cell text: tone}; those cells are shown as
+    coloured labels in HTML (tone is ok, warning, error or muted).
+    """
 
     headers: list[str]
     rows: list[list[str]]
+    badges: dict[int, dict[str, str]] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class Stat:
+    """One number in the overview: label, value and the section it links to."""
+
+    label: str
+    value: str
+    target: str | None = None
+    tone: str = "plain"
+
+
+@dataclass(slots=True)
+class Stats:
+    """A row of key figures, shown as tiles in HTML and as a table in Markdown."""
+
+    items: list[Stat]
+    headers: tuple[str, str] = ("", "")
+
+
+@dataclass(slots=True)
+class Card:
+    """A boxed item, e.g. one automation or one issue.
+
+    rows are (label, [texts]); badges are (text, tone).
+    """
+
+    title: str
+    text: str = ""
+    badges: list[tuple[str, str]] = field(default_factory=list)
+    rows: list[tuple[str, list[str]]] = field(default_factory=list)
+    meta: str = ""
+    tone: str = "plain"
+    notes: list[tuple[str, str]] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -49,7 +88,7 @@ class Callout:
     text: str
 
 
-Block = Paragraph | Heading | BulletList | Table | Callout
+Block = Paragraph | Heading | BulletList | Table | Callout | Stats | Card
 
 
 @dataclass(slots=True)
@@ -59,6 +98,7 @@ class Section:
     key: str
     title: str
     blocks: list[Block] = field(default_factory=list)
+    count: int | None = None
 
 
 @dataclass(slots=True)

@@ -26,6 +26,8 @@ DocuHome erstellt automatisch eine verständliche Dokumentation deines Setups: E
 
 ![Automationen in Klartext](docs/panel-automationen.png)
 
+![Auffälligkeiten mit Erklärung](docs/panel-auffaelligkeiten.png)
+
 ## Sparsam und sicher (auch auf dem Raspberry Pi)
 
 - **Keine Abfragen im Hintergrund.** DocuHome liest nur, was Home Assistant ohnehin im Speicher hat. Wie lange ein Lauf gedauert hat, steht im Panel.

@@ -211,3 +211,18 @@ async def test_unload(home: HomeAssistant) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert "docuhome" not in hass.data["frontend_panels"]
+
+
+async def test_html_design_blocks(home: HomeAssistant) -> None:
+    """The HTML shows key figures as tiles, automations as cards and states as badges."""
+    hass = home
+    await _setup(hass)
+    await hass.services.async_call(DOMAIN, "generate", {}, blocking=True, return_response=True)
+    page = Path(hass.config.path("docuhome", "docuhome.html")).read_text(encoding="utf-8")
+    assert '<a class="dh-stat dh-s-plain" href="#automations"><span class="dh-stat-v">2</span>' in page
+    assert 'class="dh-stat dh-s-warning" href="#problems"' in page
+    assert '<article class="dh-card dh-c-plain"><header><h4>Licht bei Bewegung</h4>' in page
+    assert '<span class="dh-badge dh-b-ok">aktiv</span>' in page
+    assert "<dt>Wann</dt><dd><strong>Flur Bewegung</strong> wechselt zu „on“</dd>" in page
+    assert '<article class="dh-card dh-c-warning">' in page
+    assert 'data-l="Benutzt in"' in page

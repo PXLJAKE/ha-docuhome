@@ -48,10 +48,13 @@ _T: dict[str, dict[str, str]] = {
         "conversation": "bei Sprachbefehl „{c}“",
         "generic_trigger": "Auslöser vom Typ „{p}“",
         "cond_state": "{e} ist „{s}“",
-        "cond_time": "Uhrzeit {t}",
+        "cond_between": "{e} liegt zwischen {a} und {b}",
+        "cond_above": "{e} liegt über {a}",
+        "cond_below": "{e} liegt unter {b}",
+        "cond_time": "{t}",
         "cond_after": "nach {a}",
         "cond_before": "vor {b}",
-        "cond_weekday": "an {d}",
+        "cond_weekday": "nur an {d}",
         "cond_sun": "Sonne: {t}",
         "cond_template": "eine Vorlage ist wahr",
         "cond_not": "nicht ({c})",
@@ -118,10 +121,13 @@ _T: dict[str, dict[str, str]] = {
         "conversation": "on voice command “{c}”",
         "generic_trigger": "trigger of type “{p}”",
         "cond_state": "{e} is “{s}”",
-        "cond_time": "time {t}",
+        "cond_between": "{e} is between {a} and {b}",
+        "cond_above": "{e} is above {a}",
+        "cond_below": "{e} is below {b}",
+        "cond_time": "{t}",
         "cond_after": "after {a}",
         "cond_before": "before {b}",
-        "cond_weekday": "on {d}",
+        "cond_weekday": "only on {d}",
         "cond_sun": "sun: {t}",
         "cond_template": "a template is true",
         "cond_not": "not ({c})",
@@ -304,7 +310,13 @@ class Describer:
             states = " / ".join(map(str, _as_list(cond.get("state"))))
             return t["cond_state"].format(e=self._entities(cond.get("entity_id")), s=states)
         if kind == "numeric_state":
-            return self.trigger({**cond, "trigger": "numeric_state"})
+            e = self._entities(cond.get("entity_id"))
+            above, below = cond.get("above"), cond.get("below")
+            if above is not None and below is not None:
+                return t["cond_between"].format(e=e, a=self._entity_or_value(above), b=self._entity_or_value(below))
+            if above is not None:
+                return t["cond_above"].format(e=e, a=self._entity_or_value(above))
+            return t["cond_below"].format(e=e, b=self._entity_or_value(below))
         if kind == "time":
             parts = []
             if cond.get("after"):
