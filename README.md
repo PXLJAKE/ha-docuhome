@@ -1,5 +1,10 @@
 # DocuHome
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
+[![Release](https://img.shields.io/github/v/release/PXLJAKE/ha-docuhome)](https://github.com/PXLJAKE/ha-docuhome/releases)
+[![Validate](https://github.com/PXLJAKE/ha-docuhome/actions/workflows/validate.yml/badge.svg)](https://github.com/PXLJAKE/ha-docuhome/actions/workflows/validate.yml)
+[![Tests](https://github.com/PXLJAKE/ha-docuhome/actions/workflows/tests.yml/badge.svg)](https://github.com/PXLJAKE/ha-docuhome/actions/workflows/tests.yml)
+
 <img src="custom_components/docuhome/brand/icon.png" width="96" align="right" alt="DocuHome">
 
 **Die Doku für dein Home Assistant, die sich selbst schreibt.**
@@ -30,6 +35,12 @@ DocuHome erstellt automatisch eine verständliche Dokumentation deines Setups: E
 - **Keine Abhängigkeiten.** Es gibt keine Python-Pakete, keine CDN-Dateien und keine Verbindungen nach außen.
 
 ## Installation über HACS
+
+Am schnellsten geht es mit diesem Knopf (öffnet DocuHome direkt in deinem HACS):
+
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PXLJAKE&repository=ha-docuhome&category=integration)
+
+Oder von Hand:
 
 1. HACS öffnen, oben rechts **⋮ → Benutzerdefinierte Repositories**.
 2. `https://github.com/PXLJAKE/ha-docuhome` als Typ **Integration** hinzufügen.
