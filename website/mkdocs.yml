@@ -1,0 +1,113 @@
+site_name: DocuHome
+site_description: Documentation for DocuHome, the Home Assistant integration that documents your setup by itself.
+# Placeholder domain. build.sh removes it after the build, so every link starts
+# with /docs/docuhome/ and the folder works on any domain.
+site_url: https://docuhome.invalid/docs/docuhome/
+# No repo_url on purpose: the theme would then ask the GitHub API for stars on
+# every visit. The site makes no requests to other servers (fonts are off too).
+docs_dir: docs
+site_dir: dist/docuhome
+strict: true
+validation:
+  anchors: warn
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+
+theme:
+  name: material
+  logo: assets/icon.png
+  favicon: assets/icon.png
+  font: false
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/PXLJAKE/ha-docuhome
+      name: DocuHome on GitHub
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: !relative $config_dir/..
+      check_paths: true
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: Dokumentation zu DocuHome, der Home-Assistant-Integration, die dein Setup von selbst dokumentiert.
+          nav_translations:
+            Home: Start
+            Installation: Installation
+            Configuration: Konfiguration
+            Usage: Nutzung
+            The panel: Das Panel
+            Chapters: Kapitel der Doku
+            Issues: Auffälligkeiten
+            Files: Dateien
+            Entities and action: Entitäten und Aktion
+            When DocuHome runs: Wann DocuHome läuft
+            Privacy and security: Datenschutz und Sicherheit
+            FAQ: FAQ
+            Troubleshooting: Fehlersuche
+            Changelog: Changelog
+            Contributing: Mitmachen
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - Usage:
+      - The panel: usage/panel.md
+      - Chapters: usage/chapters.md
+      - Issues: usage/issues.md
+      - Files: usage/files.md
+      - Entities and action: usage/entities.md
+  - When DocuHome runs: schedule.md
+  - Privacy and security: privacy.md
+  - FAQ: faq.md
+  - Troubleshooting: troubleshooting.md
+  - Changelog: changelog.md
+  - Contributing: contributing.md
